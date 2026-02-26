@@ -1,0 +1,172 @@
+﻿.bjd-sheet-image-share-context-menu {
+  position: fixed;
+  z-index: 25000;
+  min-width: 220px;
+  border: 1px solid rgba(130, 149, 186, 0.42);
+  border-radius: 12px;
+  background:
+    linear-gradient(165deg, rgba(25, 33, 49, 0.94), rgba(11, 15, 24, 0.97)),
+    rgba(11, 15, 24, 0.95);
+  box-shadow: 0 18px 36px rgba(2, 5, 10, 0.5);
+  backdrop-filter: blur(9px);
+  padding: 6px;
+  animation: bjdSheetImageShareContextIn 120ms ease-out both;
+}
+
+.bjd-sheet-image-share-context-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #f1f6ff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.bjd-sheet-image-share-context-item i {
+  color: #8ed4ff;
+}
+
+.bjd-sheet-image-share-context-item:hover,
+.bjd-sheet-image-share-context-item:focus {
+  border-color: rgba(142, 212, 255, 0.45);
+  background: rgba(56, 85, 129, 0.34);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+@keyframes bjdSheetImageShareContextIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app.bjd-sheet-image-share-dialog-app .window-content {
+  background:
+    radial-gradient(circle at 16% 0%, rgba(83, 127, 192, 0.15), rgba(11, 15, 24, 0) 42%),
+    linear-gradient(160deg, rgba(18, 25, 37, 0.97), rgba(10, 14, 23, 0.98));
+  color: #f0f4ff;
+}
+
+.app.bjd-sheet-image-share-dialog-app .dialog-content {
+  padding: 0;
+}
+
+.app.bjd-sheet-image-share-dialog-app .dialog-buttons {
+  border-top: 1px solid rgba(130, 149, 186, 0.26);
+  padding: 10px 12px 12px;
+  gap: 8px;
+}
+
+.app.bjd-sheet-image-share-dialog-app .dialog-buttons button {
+  border-radius: 8px;
+  border: 1px solid rgba(130, 149, 186, 0.38);
+  background: rgba(41, 56, 83, 0.5);
+  color: #ecf3ff;
+  font-weight: 600;
+}
+
+.app.bjd-sheet-image-share-dialog-app .dialog-buttons button.default {
+  border-color: rgba(108, 199, 255, 0.6);
+  background: linear-gradient(180deg, rgba(49, 112, 160, 0.9), rgba(35, 84, 130, 0.92));
+}
+
+.bjd-sheet-image-share-dialog {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.bjd-sheet-image-share-dialog-head {
+  display: grid;
+  gap: 4px;
+}
+
+.bjd-sheet-image-share-prompt,
+.bjd-sheet-image-share-image-title {
+  margin: 0;
+}
+
+.bjd-sheet-image-share-prompt {
+  font-size: 0.85rem;
+  color: rgba(214, 225, 245, 0.86);
+}
+
+.bjd-sheet-image-share-image-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.bjd-sheet-image-share-modes {
+  display: grid;
+  gap: 8px;
+}
+
+.bjd-sheet-image-share-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  padding: 8px 10px;
+  border: 1px solid rgba(130, 149, 186, 0.25);
+  border-radius: 8px;
+  background: rgba(19, 27, 42, 0.58);
+}
+
+.bjd-sheet-image-share-mode input[type="radio"] {
+  accent-color: #8ed4ff;
+}
+
+.bjd-sheet-image-share-targets {
+  border: 1px solid rgba(130, 149, 186, 0.25);
+  border-radius: 8px;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  max-height: min(38vh, 260px);
+  overflow: auto;
+  background: rgba(12, 18, 30, 0.58);
+}
+
+.bjd-sheet-image-share-targets-title {
+  margin: 0 0 2px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(206, 218, 241, 0.78);
+}
+
+.bjd-sheet-image-share-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  padding: 5px 4px;
+  border-radius: 6px;
+}
+
+.bjd-sheet-image-share-target:hover {
+  background: rgba(82, 115, 168, 0.2);
+}
+
+.bjd-sheet-image-share-target input[type="checkbox"] {
+  accent-color: #8ed4ff;
+}
+
+.bjd-sheet-image-share-target-name {
+  color: rgba(237, 243, 255, 0.95);
+}
+
