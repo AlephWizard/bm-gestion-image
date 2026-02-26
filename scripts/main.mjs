@@ -328,7 +328,9 @@ async function showSharedSheetImage(data = {}) {
   if (!isDataOrBlob) {
     const displayable = await canDisplayImageSourceWithRetry(imageSrc, [0, 120, 260]);
     if (!displayable) {
-      return { shown: false, detail: "Source image introuvable ou non chargeable." };
+      // Non-blocking preflight: some valid Foundry paths or remote URLs can fail
+      // this probe transiently, while ImagePopout still succeeds.
+      console.warn(`[${MODULE_ID}] sheet-image-share preflight failed, trying ImagePopout anyway`, { imageSrc });
     }
   }
   try {
