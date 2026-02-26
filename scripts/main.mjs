@@ -681,7 +681,6 @@ function handleGlobalSheetImageShareContextMenu(event) {
 }
 
 function registerGlobalSheetImageShareContextMenu() {
-  closeSheetImageShareContextMenu();
   const previousHandler = globalThis.__bjdSheetImageShareContextHandler;
   if (previousHandler) {
     document.removeEventListener("contextmenu", previousHandler, true);
@@ -828,7 +827,6 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  closeSheetImageShareContextMenu();
   registerSocketHandler();
   registerGlobalSheetImageShareContextMenu();
 });
