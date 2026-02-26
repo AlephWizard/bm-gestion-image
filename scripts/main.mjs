@@ -19,6 +19,7 @@ const SHEET_IMAGE_SHARE_CONTEXT_MENU_ID = "bjd-sheet-image-share-context-menu";
 const SHEET_IMAGE_SHARE_TARGET_MODE_ALL = "all";
 const SHEET_IMAGE_SHARE_TARGET_MODE_SELECTION = "selection";
 const SHEET_IMAGE_SHARE_DISABLED_DETAIL = `Option ${SETTING_ENABLE_SHEET_IMAGE_SHARE} desactivee`;
+const SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG = "__bjdSheetImageShareContextHandled";
 const PROCESSED_REQUESTS = new Map();
 const DISPLAYABLE_IMAGE_CACHE = new Map();
 
@@ -223,6 +224,13 @@ function normalizeSheetImageSource(value) {
     // Keep original value if URL normalization fails.
   }
   return raw;
+}
+
+function stripPathQueryAndHash(value) {
+  const normalized = normalizeSheetImageSource(value);
+  if (!normalized) return "";
+  if (/^(data:image\/|blob:)/i.test(normalized)) return normalized;
+  return normalized.split(/[?#]/, 1)[0];
 }
 
 function getSheetImageSource(imageEl) {
@@ -651,6 +659,7 @@ function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0) 
 }
 
 function handleGlobalSheetImageShareContextMenu(event) {
+  if (event?.[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] === true) return;
   if (!isSheetImageShareEnabled()) {
     closeSheetImageShareContextMenu();
     return;
@@ -675,19 +684,34 @@ function handleGlobalSheetImageShareContextMenu(event) {
     return;
   }
 
+  try {
+    event[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] = true;
+  } catch (_error) {
+    // Some event objects may be non-extensible; safe to ignore.
+  }
   event.preventDefault();
   event.stopPropagation();
   openSheetImageShareContextMenu(app, imageEl, event.clientX, event.clientY);
 }
 
 function registerGlobalSheetImageShareContextMenu() {
+  const previousHandlers = globalThis.__bjdSheetImageShareContextHandlers;
+  if (previousHandlers?.window) {
+    window.removeEventListener("contextmenu", previousHandlers.window, true);
+  }
+  if (previousHandlers?.document) {
+    document.removeEventListener("contextmenu", previousHandlers.document, true);
+  }
   const previousHandler = globalThis.__bjdSheetImageShareContextHandler;
   if (previousHandler) {
     document.removeEventListener("contextmenu", previousHandler, true);
+    window.removeEventListener("contextmenu", previousHandler, true);
   }
   const handler = event => handleGlobalSheetImageShareContextMenu(event);
+  window.addEventListener("contextmenu", handler, true);
   document.addEventListener("contextmenu", handler, true);
   globalThis.__bjdSheetImageShareContextHandler = handler;
+  globalThis.__bjdSheetImageShareContextHandlers = { window: handler, document: handler };
 }
 
 
@@ -826,9 +850,29 @@ Hooks.once("init", () => {
   if (module) module.api = api;
 });
 
+function registerSheetImageShareRuntimeBindings() {
+  try {
+    registerSocketHandler();
+  } catch (error) {
+    console.warn(`[${MODULE_ID}] socket registration failed`, error);
+  }
+  try {
+    registerGlobalSheetImageShareContextMenu();
+  } catch (error) {
+    console.error(`[${MODULE_ID}] context menu registration failed`, error);
+  }
+}
+
 Hooks.once("ready", () => {
-  registerSocketHandler();
-  registerGlobalSheetImageShareContextMenu();
+  registerSheetImageShareRuntimeBindings();
+});
+
+Hooks.on("canvasReady", () => {
+  try {
+    registerGlobalSheetImageShareContextMenu();
+  } catch (error) {
+    console.error(`[${MODULE_ID}] context menu re-registration failed`, error);
+  }
 });
 
 export {
