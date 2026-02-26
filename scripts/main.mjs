@@ -324,6 +324,13 @@ async function showSharedSheetImage(data = {}) {
   if (typeof ImagePopout !== "function") {
     return { shown: false, detail: "ImagePopout indisponible." };
   }
+  const isDataOrBlob = /^(data:image\/|blob:)/i.test(imageSrc);
+  if (!isDataOrBlob) {
+    const displayable = await canDisplayImageSourceWithRetry(imageSrc, [0, 120, 260]);
+    if (!displayable) {
+      return { shown: false, detail: "Source image introuvable ou non chargeable." };
+    }
+  }
   try {
     const title = String(data.imageTitle || data.actorName || "Image").trim() || "Image";
     const popout = new ImagePopout(imageSrc, { title, shareable: false });
@@ -672,6 +679,7 @@ function handleGlobalSheetImageShareContextMenu(event) {
 }
 
 function registerGlobalSheetImageShareContextMenu() {
+  closeSheetImageShareContextMenu();
   const previousHandler = globalThis.__bjdSheetImageShareContextHandler;
   if (previousHandler) {
     document.removeEventListener("contextmenu", previousHandler, true);
@@ -818,6 +826,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
+  closeSheetImageShareContextMenu();
   registerSocketHandler();
   registerGlobalSheetImageShareContextMenu();
 });
