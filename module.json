@@ -2,7 +2,7 @@
   "id": "bm-gestion-image",
   "title": "bm-gestion-image",
   "description": "Module Foundry dedie au partage d'images (affichage et clic droit).",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": {
     "minimum": "13",
     "verified": "13"

@@ -11,6 +11,7 @@ const IMAGE_DISPLAY_RETRY_DELAYS = Object.freeze([0, 120, 260]);
 const IMAGE_DISPLAY_CACHE_TTL_MS = 5 * 60 * 1000;
 const IMAGE_DISPLAY_CACHE_MAX = 512;
 const SETTING_ENABLE_SHEET_IMAGE_SHARE = "afficher_image_token";
+const SETTING_HIDE_SHEET_IMAGE_SHARE_TITLE = "masquer_nom_image_partagee";
 const SHEET_IMAGE_SHARE_SOCKET_TYPE = "sheetImageShareRequest";
 const SHEET_IMAGE_SHARE_ACK_SOCKET_TYPE = "sheetImageShareAck";
 const SHEET_IMAGE_SHARE_ACTION = "montrer_image";
@@ -20,6 +21,9 @@ const SHEET_IMAGE_SHARE_TARGET_MODE_ALL = "all";
 const SHEET_IMAGE_SHARE_TARGET_MODE_SELECTION = "selection";
 const SHEET_IMAGE_SHARE_DISABLED_DETAIL = `Option ${SETTING_ENABLE_SHEET_IMAGE_SHARE} desactivee`;
 const SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG = "__bjdSheetImageShareContextHandled";
+const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_CLASS = "bjd-sheet-image-share-popout-hide-title";
+const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_MS = 40;
+const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_COUNT = 8;
 const PROCESSED_REQUESTS = new Map();
 const DISPLAYABLE_IMAGE_CACHE = new Map();
 
@@ -150,6 +154,10 @@ async function canDisplayImageSourceWithRetry(src, retryDelays = IMAGE_DISPLAY_R
 
 function isSheetImageShareEnabled() {
   return Boolean(game.settings?.get?.(MODULE_ID, SETTING_ENABLE_SHEET_IMAGE_SHARE));
+}
+
+function shouldHideSheetImageShareTitle() {
+  return Boolean(game.settings?.get?.(MODULE_ID, SETTING_HIDE_SHEET_IMAGE_SHARE_TITLE));
 }
 
 function canCurrentUserInitiateSheetImageShare() {
@@ -309,6 +317,38 @@ function getRenderedChatMessageRoot(html) {
   return null;
 }
 
+function applySharedImagePopoutHiddenTitle(popoutOrHtml) {
+  const root = getRenderedChatMessageRoot(popoutOrHtml?.element || popoutOrHtml);
+  if (!root) return false;
+  root.classList.add(SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_CLASS);
+  const titleElement = root.querySelector(".window-title, .header-title, .window-header h4");
+  if (titleElement) titleElement.textContent = "";
+  return true;
+}
+
+function scheduleSharedImagePopoutHiddenTitle(popout) {
+  let remaining = SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_COUNT;
+  const applyWithRetry = () => {
+    if (applySharedImagePopoutHiddenTitle(popout)) return;
+    if (remaining <= 0) return;
+    remaining -= 1;
+    setTimeout(applyWithRetry, SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_MS);
+  };
+  applyWithRetry();
+}
+
+function bindSharedImagePopoutHiddenTitle(popout) {
+  if (!popout) return;
+  if (typeof Hooks?.on === "function" && typeof Hooks?.off === "function") {
+    const hookId = Hooks.on("renderImagePopout", (app, html) => {
+      if (app !== popout) return;
+      applySharedImagePopoutHiddenTitle(html);
+      Hooks.off("renderImagePopout", hookId);
+    });
+  }
+  scheduleSharedImagePopoutHiddenTitle(popout);
+}
+
 function emitSheetImageSharePacket(packet, scope = "request") {
   if (!packet) return false;
   const emitted = emitSocketCompat(MODULE_SOCKET, packet);
@@ -342,8 +382,12 @@ async function showSharedSheetImage(data = {}) {
     }
   }
   try {
-    const title = String(data.imageTitle || data.actorName || "Image").trim() || "Image";
+    const hideTitle = shouldHideSheetImageShareTitle();
+    const title = hideTitle
+      ? ""
+      : (String(data.imageTitle || data.actorName || "Image").trim() || "Image");
     const popout = new ImagePopout(imageSrc, { title, shareable: false });
+    if (hideTitle) bindSharedImagePopoutHiddenTitle(popout);
     popout.render(true);
     return { shown: true, detail: "Image affichee." };
   } catch (error) {
@@ -835,6 +879,24 @@ function registerModuleSettings() {
         enabled: Boolean(value)
       });
       if (!value) closeSheetImageShareContextMenu();
+    }
+  });
+
+  game.settings.register(MODULE_ID, SETTING_HIDE_SHEET_IMAGE_SHARE_TITLE, {
+    name: t("BJD.Settings.SheetImageShareHideTitle.Name", "Masquer le nom de l'image partagee"),
+    hint: t(
+      "BJD.Settings.SheetImageShareHideTitle.Hint",
+      "Masque le titre affiche en haut a gauche lors de l'ouverture d'une image partagee."
+    ),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: value => {
+      console.info(`[${MODULE_ID}] setting changed`, {
+        setting: SETTING_HIDE_SHEET_IMAGE_SHARE_TITLE,
+        enabled: Boolean(value)
+      });
     }
   });
 }

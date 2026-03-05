@@ -170,3 +170,9 @@
   color: rgba(237, 243, 255, 0.95);
 }
 
+.bjd-sheet-image-share-popout-hide-title .window-title,
+.bjd-sheet-image-share-popout-hide-title .header-title,
+.bjd-sheet-image-share-popout-hide-title .window-header h4 {
+  display: none !important;
+}
+

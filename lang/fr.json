@@ -41,6 +41,10 @@
       "SheetImageShare": {
         "Name": "Activer Montrer l'image (clic droit)",
         "Hint": "Ajoute l'option Montrer l'image sur toutes les images Foundry, avec ciblage des joueurs."
+      },
+      "SheetImageShareHideTitle": {
+        "Name": "Masquer le nom de l'image partagee",
+        "Hint": "Masque le titre en haut a gauche lors de l'ouverture d'une image partagee."
       }
     },
     "TokenResize": {
