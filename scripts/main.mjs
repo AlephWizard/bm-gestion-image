@@ -704,6 +704,7 @@ function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0) 
 
 function handleGlobalSheetImageShareContextMenu(event) {
   if (event?.[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] === true) return;
+  if (event?.defaultPrevented) return;
   if (!isSheetImageShareEnabled()) {
     closeSheetImageShareContextMenu();
     return;
@@ -752,10 +753,9 @@ function registerGlobalSheetImageShareContextMenu() {
     window.removeEventListener("contextmenu", previousHandler, true);
   }
   const handler = event => handleGlobalSheetImageShareContextMenu(event);
-  window.addEventListener("contextmenu", handler, true);
   document.addEventListener("contextmenu", handler, true);
   globalThis.__bjdSheetImageShareContextHandler = handler;
-  globalThis.__bjdSheetImageShareContextHandlers = { window: handler, document: handler };
+  globalThis.__bjdSheetImageShareContextHandlers = { document: handler };
 }
 
 
