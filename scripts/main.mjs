@@ -24,6 +24,7 @@ const SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG = "__bjdSheetImageShareContextHandled
 const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_CLASS = "bjd-sheet-image-share-popout-hide-title";
 const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_MS = 40;
 const SHEET_IMAGE_SHARE_POPOUT_HIDE_TITLE_RETRY_COUNT = 8;
+const LOCAL_ITEM_IMAGE_PREVIEW_TYPES = new Set(["aptitude", "arme", "objet", "pouvoir", "protection", "ration", "soin"]);
 const PROCESSED_REQUESTS = new Map();
 const DISPLAYABLE_IMAGE_CACHE = new Map();
 
@@ -169,6 +170,96 @@ function canCurrentUserInitiateSheetImageShare() {
   return Number.isFinite(userRole) && userRole >= assistantRole;
 }
 
+function normalizeLocalItemImagePreviewType(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!normalized || !LOCAL_ITEM_IMAGE_PREVIEW_TYPES.has(normalized)) return "";
+  return normalized;
+}
+
+function buildLocalItemImagePreviewMeta({ item = null, itemId = "", itemType = "", itemName = "" } = {}) {
+  const normalizedType = normalizeLocalItemImagePreviewType(itemType || item?.type);
+  if (!normalizedType) return null;
+  const normalizedId = String(itemId || item?.id || "").trim();
+  const normalizedName = String(itemName || item?.name || "").trim();
+  return {
+    itemId: normalizedId,
+    itemType: normalizedType,
+    itemName: normalizedName || "Image"
+  };
+}
+
+function resolveSheetItemDocument(app) {
+  const candidates = [app?.item, app?.document, app?.object];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    if (normalizeLocalItemImagePreviewType(candidate?.type)) return candidate;
+  }
+  return null;
+}
+
+function resolveLocalItemImagePreviewMeta(app, imageEl) {
+  if (!(imageEl instanceof HTMLImageElement)) return null;
+  if (!imageEl.closest(".app.sheet, .sheet")) return null;
+
+  if (imageEl.matches(".bm-item-img-el") || imageEl.closest(".bm-item-img")) {
+    const directItem = resolveSheetItemDocument(app);
+    const meta = buildLocalItemImagePreviewMeta({ item: directItem });
+    if (meta) return meta;
+  }
+
+  const actorItems = app?.actor?.items;
+
+  const itemRow = imageEl.closest(".item[data-item-id]");
+  if (itemRow) {
+    const itemId = String(itemRow.dataset.itemId || "").trim();
+    const actorItem = itemId && typeof actorItems?.get === "function" ? actorItems.get(itemId) : null;
+    const meta = buildLocalItemImagePreviewMeta({
+      item: actorItem,
+      itemId,
+      itemType: itemRow.dataset.itemType,
+      itemName: itemRow.querySelector(".item-name")?.textContent
+    });
+    if (meta) return meta;
+  }
+
+  const linkedItemRow = imageEl.closest(".equiper-avec-item[data-linked-child-item-id]");
+  if (linkedItemRow) {
+    const itemId = String(linkedItemRow.dataset.linkedChildItemId || "").trim();
+    const actorItem = itemId && typeof actorItems?.get === "function" ? actorItems.get(itemId) : null;
+    const meta = buildLocalItemImagePreviewMeta({
+      item: actorItem,
+      itemId,
+      itemType: actorItem?.type,
+      itemName: actorItem?.name || linkedItemRow.querySelector(".equiper-avec-name")?.textContent
+    });
+    if (meta) return meta;
+  }
+
+  const templateItemRow = imageEl.closest(".bm-item-equiper-avec-entry");
+  if (templateItemRow) {
+    const sourceUuid = String(
+      templateItemRow.querySelector(".bm-item-equiper-avec-name")?.dataset?.sourceUuid || ""
+    ).trim();
+    let sourceItem = null;
+    if (sourceUuid && typeof fromUuidSync === "function") {
+      try {
+        sourceItem = fromUuidSync(sourceUuid);
+      } catch (_error) {
+        sourceItem = null;
+      }
+    }
+    const meta = buildLocalItemImagePreviewMeta({
+      item: sourceItem,
+      itemId: sourceItem?.id,
+      itemType: sourceItem?.type,
+      itemName: sourceItem?.name || templateItemRow.querySelector(".bm-item-equiper-avec-name")?.textContent
+    });
+    if (meta) return meta;
+  }
+
+  return null;
+}
+
 function getSheetImageSharePlayerUsers({ includeInactive = false } = {}) {
   return (game.users?.contents || []).filter(user => {
     if (!user || user.isGM) return false;
@@ -299,6 +390,21 @@ function buildSheetImageShareContext(app, imageEl) {
   };
 }
 
+function buildLocalItemImagePreviewContext(app, imageEl) {
+  const itemMeta = resolveLocalItemImagePreviewMeta(app, imageEl);
+  if (!itemMeta) return null;
+  const context = buildSheetImageShareContext(app, imageEl);
+  if (!context) return null;
+  return {
+    ...context,
+    imageId: itemMeta.itemId ? `item-${itemMeta.itemId}` : context.imageId,
+    imageTitle: itemMeta.itemName || context.imageTitle,
+    itemId: itemMeta.itemId,
+    itemType: itemMeta.itemType,
+    itemName: itemMeta.itemName
+  };
+}
+
 function getSheetImageShareDialogRoot(html) {
   if (!html) return null;
   if (html instanceof HTMLElement) return html;
@@ -394,6 +500,16 @@ async function showSharedSheetImage(data = {}) {
     console.warn(`[${MODULE_ID}] sheet-image-share display failed`, { imageSrc, error });
     return { shown: false, detail: "Affichage de l'image impossible." };
   }
+}
+
+function openLocalItemImagePreview(context) {
+  if (!context) return false;
+  void showSharedSheetImage(context).then(result => {
+    if (result?.shown) return;
+    const detail = String(result?.detail || "Affichage de l'image impossible.").trim();
+    if (detail) ui.notifications?.warn(detail);
+  });
+  return true;
 }
 
 function requestSheetImageShare(context, options = {}) {
@@ -709,10 +825,6 @@ function handleGlobalSheetImageShareContextMenu(event) {
     closeSheetImageShareContextMenu();
     return;
   }
-  if (!canCurrentUserInitiateSheetImageShare()) {
-    closeSheetImageShareContextMenu();
-    return;
-  }
   if (!(event?.target instanceof Element)) return;
   if (event.target.closest(`#${SHEET_IMAGE_SHARE_CONTEXT_MENU_ID}`)) return;
 
@@ -723,6 +835,23 @@ function handleGlobalSheetImageShareContextMenu(event) {
   }
 
   const app = resolveSheetImageShareContextApp(imageEl);
+  const localItemContext = buildLocalItemImagePreviewContext(app, imageEl);
+  if (localItemContext) {
+    try {
+      event[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] = true;
+    } catch (_error) {
+      // Some event objects may be non-extensible; safe to ignore.
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    closeSheetImageShareContextMenu();
+    openLocalItemImagePreview(localItemContext);
+    return;
+  }
+  if (!canCurrentUserInitiateSheetImageShare()) {
+    closeSheetImageShareContextMenu();
+    return;
+  }
   const context = buildSheetImageShareContext(app, imageEl);
   if (!context || /^blob:/i.test(context.imageSrc)) {
     closeSheetImageShareContextMenu();
