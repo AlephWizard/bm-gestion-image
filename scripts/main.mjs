@@ -28,6 +28,16 @@ const LOCAL_ITEM_IMAGE_PREVIEW_TYPES = new Set(["aptitude", "arme", "objet", "po
 const PROCESSED_REQUESTS = new Map();
 const DISPLAYABLE_IMAGE_CACHE = new Map();
 
+function getDialogClass() {
+  return globalThis.foundry?.appv1?.api?.Dialog ?? globalThis.Dialog ?? null;
+}
+
+function createDialog(config, options = undefined) {
+  const DialogClass = getDialogClass();
+  if (typeof DialogClass !== "function") return null;
+  return options === undefined ? new DialogClass(config) : new DialogClass(config, options);
+}
+
 function t(key, fallback, data = null) {
   const localized = data
     ? game?.i18n?.format?.(key, data)
@@ -598,7 +608,7 @@ function requestSheetImageShare(context, options = {}) {
 }
 
 function openSheetImageShareDialog(app, imageEl) {
-  if (typeof Dialog !== "function") return { ok: false, payload: null };
+  if (typeof getDialogClass() !== "function") return { ok: false, payload: null };
   if (!isSheetImageShareEnabled()) {
     const payload = buildSheetImageShareErrorPayload();
     ui.notifications?.error(payload.detail);
@@ -671,7 +681,7 @@ function openSheetImageShareDialog(app, imageEl) {
       </div>
     </form>
   `;
-  const dialog = new Dialog({
+  const dialog = createDialog({
     title,
     content,
     buttons: {
@@ -730,7 +740,7 @@ function openSheetImageShareDialog(app, imageEl) {
       syncTargetDisabledState();
     }
   });
-  dialog.render(true);
+  dialog?.render(true);
   return { ok: true, payload: { imageId: context.imageId } };
 }
 
