@@ -1,15 +1,18 @@
-﻿.bjd-sheet-image-share-context-menu {
+/* Image sharing, in the Bloodman look (colours and fonts of the system's design tokens). The share
+   window itself is a Bloodman dialog (bm-dialog shell from the system). */
+
+/* ---------- Context menu (right click on an image) ---------- */
+
+.bjd-sheet-image-share-context-menu {
   position: fixed;
   z-index: 25000;
   min-width: 220px;
-  border: 1px solid rgba(130, 149, 186, 0.42);
-  border-radius: 12px;
-  background:
-    linear-gradient(165deg, rgba(25, 33, 49, 0.94), rgba(11, 15, 24, 0.97)),
-    rgba(11, 15, 24, 0.95);
-  box-shadow: 0 18px 36px rgba(2, 5, 10, 0.5);
-  backdrop-filter: blur(9px);
   padding: 6px;
+  border: 1px solid #000;
+  border-radius: var(--bm-ds-radius-lg, 10px);
+  background: var(--bm-ds-bg, #0e0f11);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  font-family: var(--bm-ds-font, "Oswald", sans-serif);
   animation: bjdSheetImageShareContextIn 120ms ease-out both;
 }
 
@@ -18,28 +21,29 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  text-align: left;
+  padding: 8px 11px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--bm-ds-radius, 6px);
   background: transparent;
-  color: #f1f6ff;
-  font-size: 0.9rem;
+  color: var(--bm-ds-text, #ececec);
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  padding: 9px 11px;
+  text-align: left;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+  transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .bjd-sheet-image-share-context-item i {
-  color: #8ed4ff;
+  color: var(--bm-ds-red-soft, #d24a42);
 }
 
 .bjd-sheet-image-share-context-item:hover,
 .bjd-sheet-image-share-context-item:focus {
-  border-color: rgba(142, 212, 255, 0.45);
-  background: rgba(56, 85, 129, 0.34);
-  transform: translateY(-1px);
+  border-color: var(--bm-ds-border, #393d43);
+  background: var(--bm-ds-field, #242527);
   outline: none;
 }
 
@@ -54,40 +58,11 @@
   }
 }
 
-.app.bjd-sheet-image-share-dialog-app .window-content {
-  background:
-    radial-gradient(circle at 16% 0%, rgba(83, 127, 192, 0.15), rgba(11, 15, 24, 0) 42%),
-    linear-gradient(160deg, rgba(18, 25, 37, 0.97), rgba(10, 14, 23, 0.98));
-  color: #f0f4ff;
-}
-
-.app.bjd-sheet-image-share-dialog-app .dialog-content {
-  padding: 0;
-}
-
-.app.bjd-sheet-image-share-dialog-app .dialog-buttons {
-  border-top: 1px solid rgba(130, 149, 186, 0.26);
-  padding: 10px 12px 12px;
-  gap: 8px;
-}
-
-.app.bjd-sheet-image-share-dialog-app .dialog-buttons button {
-  border-radius: 8px;
-  border: 1px solid rgba(130, 149, 186, 0.38);
-  background: rgba(41, 56, 83, 0.5);
-  color: #ecf3ff;
-  font-weight: 600;
-}
-
-.app.bjd-sheet-image-share-dialog-app .dialog-buttons button.default {
-  border-color: rgba(108, 199, 255, 0.6);
-  background: linear-gradient(180deg, rgba(49, 112, 160, 0.9), rgba(35, 84, 130, 0.92));
-}
+/* ---------- Share window content ---------- */
 
 .bjd-sheet-image-share-dialog {
   display: grid;
   gap: 10px;
-  padding: 12px;
 }
 
 .bjd-sheet-image-share-dialog-head {
@@ -101,78 +76,79 @@
 }
 
 .bjd-sheet-image-share-prompt {
-  font-size: 0.85rem;
-  color: rgba(214, 225, 245, 0.86);
+  font-size: 12px;
+  color: var(--bm-ds-muted, #a0a3a9);
 }
 
 .bjd-sheet-image-share-image-title {
-  font-size: 0.94rem;
+  font-size: 15px;
   font-weight: 700;
+  text-transform: uppercase;
+  color: #fff;
 }
 
 .bjd-sheet-image-share-modes {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
-.bjd-sheet-image-share-mode {
-  display: inline-flex;
+.bjd-sheet-image-share-dialog .bjd-sheet-image-share-mode {
+  display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.92rem;
-  padding: 8px 10px;
-  border: 1px solid rgba(130, 149, 186, 0.25);
-  border-radius: 8px;
-  background: rgba(19, 27, 42, 0.58);
+  padding: 7px 10px;
+  border: 1px solid var(--bm-ds-border, #393d43);
+  border-radius: var(--bm-ds-radius, 6px);
+  background: var(--bm-ds-panel, #101317);
+  font-size: 13px;
+  text-transform: none;
+  color: var(--bm-ds-text, #ececec);
 }
 
-.bjd-sheet-image-share-mode input[type="radio"] {
-  accent-color: #8ed4ff;
+.bjd-sheet-image-share-mode input[type="radio"],
+.bjd-sheet-image-share-target input[type="checkbox"] {
+  accent-color: var(--bm-ds-red, #b32229);
 }
 
 .bjd-sheet-image-share-targets {
-  border: 1px solid rgba(130, 149, 186, 0.25);
-  border-radius: 8px;
-  padding: 10px;
   display: grid;
-  gap: 6px;
+  gap: 4px;
   max-height: min(38vh, 260px);
   overflow: auto;
-  background: rgba(12, 18, 30, 0.58);
+  padding: 8px 10px;
+  border: 1px solid var(--bm-ds-border, #393d43);
+  border-radius: var(--bm-ds-radius, 6px);
+  background: var(--bm-ds-panel, #101317);
 }
 
 .bjd-sheet-image-share-targets-title {
   margin: 0 0 2px;
-  font-size: 0.82rem;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  color: rgba(206, 218, 241, 0.78);
+  text-transform: uppercase;
+  color: var(--bm-ds-label, #bfc5cc);
 }
 
-.bjd-sheet-image-share-target {
-  display: inline-flex;
+.bjd-sheet-image-share-dialog .bjd-sheet-image-share-target {
+  display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
-  padding: 5px 4px;
-  border-radius: 6px;
+  padding: 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  text-transform: none;
+  color: var(--bm-ds-text, #ececec);
 }
 
 .bjd-sheet-image-share-target:hover {
-  background: rgba(82, 115, 168, 0.2);
+  background: var(--bm-ds-field, #242527);
 }
 
-.bjd-sheet-image-share-target input[type="checkbox"] {
-  accent-color: #8ed4ff;
-}
-
-.bjd-sheet-image-share-target-name {
-  color: rgba(237, 243, 255, 0.95);
-}
+/* ---------- Shared image without its title ---------- */
 
 .bjd-sheet-image-share-popout-hide-title .window-title,
 .bjd-sheet-image-share-popout-hide-title .header-title,
 .bjd-sheet-image-share-popout-hide-title .window-header h4 {
   display: none !important;
 }
-

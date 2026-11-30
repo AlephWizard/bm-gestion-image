@@ -33,6 +33,10 @@ function getDialogClass() {
 }
 
 function createDialog(config, options = undefined) {
+  // The Bloodman system builds a current window (DialogV2) in its own look; the old Dialog class
+  // is only a fallback and disappears in Foundry 16.
+  const bloodmanCreateDialog = globalThis.game?.bloodman?.createDialog;
+  if (typeof bloodmanCreateDialog === "function") return bloodmanCreateDialog(config, options);
   const DialogClass = getDialogClass();
   if (typeof DialogClass !== "function") return null;
   return options === undefined ? new DialogClass(config) : new DialogClass(config, options);
@@ -662,7 +666,7 @@ function openSheetImageShareDialog(app, imageEl) {
     })
     .join("");
   const content = `
-    <form class="bjd-sheet-image-share-dialog">
+    <div class="bjd-sheet-image-share-dialog">
       <div class="bjd-sheet-image-share-dialog-head">
         <p class="bjd-sheet-image-share-prompt">${escapedPrompt}</p>
         <p class="bjd-sheet-image-share-image-title">${escapedTitle}</p>
@@ -681,7 +685,7 @@ function openSheetImageShareDialog(app, imageEl) {
         <p class="bjd-sheet-image-share-targets-title">${escapedPlayersLabel}</p>
         ${playersRows}
       </div>
-    </form>
+    </div>
   `;
   const dialog = createDialog({
     title,
@@ -721,7 +725,7 @@ function openSheetImageShareDialog(app, imageEl) {
     render: html => {
       const root = getSheetImageShareDialogRoot(html);
       if (!root) return;
-      const appElement = root.closest(".app");
+      const appElement = root.closest(".app, .application");
       if (appElement) appElement.classList.add("bjd-sheet-image-share-dialog-app");
       const modeInputs = Array.from(root.querySelectorAll("input[name='bjd-image-share-mode']"));
       const targetInputs = Array.from(root.querySelectorAll("input[name='bjd-image-share-target']"));
