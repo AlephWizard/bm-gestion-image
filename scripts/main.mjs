@@ -472,7 +472,7 @@ function emitSheetImageSharePacket(packet, scope = "request") {
     console.warn(`[${MODULE_ID}] sheet-image-share emit failed`, { scope, packet });
     return false;
   }
-  console.info(`[${MODULE_ID}] sheet-image-share emit`, {
+  console.debug(`[${MODULE_ID}] sheet-image-share emit`, {
     scope,
     type: packet.type,
     action: packet.action,
@@ -485,7 +485,9 @@ function emitSheetImageSharePacket(packet, scope = "request") {
 async function showSharedSheetImage(data = {}) {
   const imageSrc = String(data.imageSrc || "").trim();
   if (!imageSrc) return { shown: false, detail: "Source image manquante." };
-  if (typeof ImagePopout !== "function") {
+  // Namespaced class: the global ImagePopout name disappears in Foundry 15.
+  const ImagePopoutClass = foundry?.applications?.apps?.ImagePopout;
+  if (typeof ImagePopoutClass !== "function") {
     return { shown: false, detail: "ImagePopout indisponible." };
   }
   const isDataOrBlob = /^(data:image\/|blob:)/i.test(imageSrc);
@@ -502,7 +504,7 @@ async function showSharedSheetImage(data = {}) {
     const title = hideTitle
       ? ""
       : (String(data.imageTitle || data.actorName || "Image").trim() || "Image");
-    const popout = new ImagePopout(imageSrc, { title, shareable: false });
+    const popout = new ImagePopoutClass({ src: imageSrc, window: { title }, showTitle: !hideTitle });
     if (hideTitle) bindSharedImagePopoutHiddenTitle(popout);
     popout.render(true);
     return { shown: true, detail: "Image affichee." };
@@ -579,7 +581,7 @@ function requestSheetImageShare(context, options = {}) {
     etat: "demande"
   };
 
-  console.info(`[${MODULE_ID}] sheet-image-share reason`, {
+  console.debug(`[${MODULE_ID}] sheet-image-share reason`, {
     reason: SHEET_IMAGE_SHARE_REASON,
     action: packet.action,
     minimal: {
@@ -599,7 +601,7 @@ function requestSheetImageShare(context, options = {}) {
     detail: emitted ? "Emission envoyee." : "Emission socket echouee."
   };
   if (emitted) {
-    console.info(`[${MODULE_ID}] sheet-image-share request validation`, validation);
+    console.debug(`[${MODULE_ID}] sheet-image-share request validation`, validation);
   } else {
     console.warn(`[${MODULE_ID}] sheet-image-share request validation`, validation);
     ui.notifications?.error(validation.detail);
@@ -944,7 +946,7 @@ async function handleSheetImageShareRequest(data, source = "socket") {
     detail: shown.detail
   };
   const ackEmitted = emitSheetImageSharePacket(ackPacket, "ack");
-  console.info(`[${MODULE_ID}] sheet-image-share receive validation`, {
+  console.debug(`[${MODULE_ID}] sheet-image-share receive validation`, {
     source,
     imageId,
     etat: ackPacket.etat,
@@ -969,7 +971,7 @@ function handleSheetImageShareAck(data, source = "socket") {
     detail: String(data.detail || "").trim() || (success ? "Affichage confirme." : "Affichage non confirme.")
   };
   if (success) {
-    console.info(`[${MODULE_ID}] sheet-image-share ack validation`, { source, ...validation });
+    console.debug(`[${MODULE_ID}] sheet-image-share ack validation`, { source, ...validation });
   } else {
     console.warn(`[${MODULE_ID}] sheet-image-share ack validation`, { source, ...validation });
     ui.notifications?.error(validation.detail);
