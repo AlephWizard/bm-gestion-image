@@ -173,6 +173,32 @@
   background: var(--bm-ds-field, #242527);
 }
 
+/* ---------- Image sent to the chat ---------- */
+
+.bjd-image-chat-card {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.bjd-image-chat-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: var(--bm-ds-radius, 6px);
+  cursor: zoom-in;
+}
+
+.bjd-image-chat-card figcaption {
+  font-family: var(--bm-ds-font, "Oswald", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--bm-ds-label, #bfc5cc);
+}
+
 /* ---------- Shared image without its title ---------- */
 
 .bjd-sheet-image-share-popout-hide-title .window-title,

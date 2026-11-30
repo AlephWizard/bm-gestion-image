@@ -524,6 +524,29 @@ function openLocalItemImagePreview(context) {
   return true;
 }
 
+// The image as a chat message: the players find it again in the chat history. A click on it
+// opens it in a window.
+async function postSheetImageToChat(context) {
+  const imageSrc = String(context?.imageSrc || "").trim();
+  if (!imageSrc) return null;
+  const title = shouldHideSheetImageShareTitle() ? "" : String(context?.imageTitle || "").trim();
+  const content = `<figure class="bjd-image-chat-card">
+    <img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(title)}" />
+    ${title ? `<figcaption>${escapeHtml(title)}</figcaption>` : ""}
+  </figure>`;
+  try {
+    return await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker(),
+      content,
+      flags: { [MODULE_ID]: { imageChatCard: true } }
+    });
+  } catch (error) {
+    console.warn(`[${MODULE_ID}] image chat message failed`, error);
+    ui.notifications?.error(t("BJD.SheetImageShare.ChatFailed", "Envoi de l'image dans le chat impossible."));
+    return null;
+  }
+}
+
 function requestSheetImageShare(context, options = {}) {
   if (!isSheetImageShareEnabled()) {
     const payload = buildSheetImageShareErrorPayload();
@@ -798,8 +821,10 @@ function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0, 
   if (viewContext) {
     addEntry("fa-solid fa-eye", t("BJD.SheetImageShare.ContextView", "Voir l'image"), () => openLocalItemImagePreview(viewContext));
   }
-  if (isSheetImageShareEnabled() && canCurrentUserInitiateSheetImageShare()) {
-    addEntry("fa-solid fa-share-from-square", t("BJD.SheetImageShare.ContextAction", "Montrer l'image"), () => openSheetImageShareDialog(app, imageEl, viewContext));
+  if (viewContext && isSheetImageShareEnabled() && canCurrentUserInitiateSheetImageShare()) {
+    addEntry("fa-solid fa-users", t("BJD.SheetImageShare.ContextShowAll", "Montrer à tous les joueurs"), () => requestSheetImageShare(viewContext, {}));
+    addEntry("fa-solid fa-user-check", t("BJD.SheetImageShare.ContextAction", "Montrer à certains joueurs"), () => openSheetImageShareDialog(app, imageEl, viewContext));
+    addEntry("fa-solid fa-comment", t("BJD.SheetImageShare.ContextChat", "Envoyer dans le chat"), () => void postSheetImageToChat(viewContext));
   }
   if (!menu.children.length) return;
   document.body.appendChild(menu);
@@ -1057,6 +1082,15 @@ function registerSheetImageShareRuntimeBindings() {
     console.error(`[${MODULE_ID}] context menu registration failed`, error);
   }
 }
+
+Hooks.on("renderChatMessageHTML", (_message, html) => {
+  const root = html instanceof HTMLElement ? html : html?.[0];
+  for (const image of root?.querySelectorAll?.(".bjd-image-chat-card img") || []) {
+    image.addEventListener("click", () => {
+      void showSharedSheetImage({ imageSrc: image.getAttribute("src"), imageTitle: image.alt });
+    });
+  }
+});
 
 Hooks.once("ready", () => {
   registerSheetImageShareRuntimeBindings();

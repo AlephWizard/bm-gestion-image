@@ -64,7 +64,7 @@
     "SheetImageShare": {
       "Title": "Montrer l'image",
       "Prompt": "Choisissez les joueurs qui verront cette image.",
-      "ContextAction": "Montrer l'image",
+      "ContextAction": "Montrer à certains joueurs",
       "ModeAll": "Tous les joueurs",
       "ModeSelected": "Joueurs selectionnes",
       "PlayersLabel": "Joueurs cibles",
@@ -72,7 +72,10 @@
       "NoPlayers": "Aucun joueur actif disponible pour recevoir l'image.",
       "ShowToPlayers": "Montrer l'image",
       "Cancel": "Annuler",
-      "ContextView": "Voir l'image"
+      "ContextView": "Voir l'image",
+      "ContextShowAll": "Montrer à tous les joueurs",
+      "ContextChat": "Envoyer dans le chat",
+      "ChatFailed": "Envoi de l'image dans le chat impossible."
     },
     "Notify": {
       "SocketUnavailable": "Socket Foundry indisponible: diffusion globale non effectuee.",
