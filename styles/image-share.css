@@ -6,8 +6,10 @@
 .bjd-sheet-image-share-context-menu {
   position: fixed;
   z-index: 25000;
-  min-width: 220px;
-  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
   border: 1px solid #000;
   border-radius: var(--bm-ds-radius-lg, 10px);
   background: var(--bm-ds-bg, #0e0f11);
@@ -18,10 +20,13 @@
 
 .bjd-sheet-image-share-context-item {
   width: 100%;
+  min-height: 0;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
-  padding: 8px 11px;
+  margin: 0;
+  padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: var(--bm-ds-radius, 6px);
   background: transparent;
@@ -37,7 +42,30 @@
 }
 
 .bjd-sheet-image-share-context-item i {
+  flex: 0 0 16px;
+  width: 16px;
+  margin: 0;
+  text-align: center;
   color: var(--bm-ds-red-soft, #d24a42);
+}
+
+/* A thin line between two entries. */
+.bjd-sheet-image-share-context-item + .bjd-sheet-image-share-context-item {
+  position: relative;
+}
+
+.bjd-sheet-image-share-context-item + .bjd-sheet-image-share-context-item::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 10px;
+  right: 10px;
+  border-top: 1px solid var(--bm-ds-border, #393d43);
+}
+
+.bjd-sheet-image-share-context-item span {
+  flex: 1 1 auto;
+  text-align: left;
 }
 
 .bjd-sheet-image-share-context-item:hover,
