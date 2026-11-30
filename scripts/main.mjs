@@ -28,18 +28,14 @@ const LOCAL_ITEM_IMAGE_PREVIEW_TYPES = new Set(["aptitude", "arme", "objet", "po
 const PROCESSED_REQUESTS = new Map();
 const DISPLAYABLE_IMAGE_CACHE = new Map();
 
-function getDialogClass() {
-  return globalThis.foundry?.appv1?.api?.Dialog ?? globalThis.Dialog ?? null;
-}
-
+// Windows are built by the Bloodman system: a DialogV2 in its own look.
 function createDialog(config, options = undefined) {
-  // The Bloodman system builds a current window (DialogV2) in its own look; the old Dialog class
-  // is only a fallback and disappears in Foundry 16.
   const bloodmanCreateDialog = globalThis.game?.bloodman?.createDialog;
-  if (typeof bloodmanCreateDialog === "function") return bloodmanCreateDialog(config, options);
-  const DialogClass = getDialogClass();
-  if (typeof DialogClass !== "function") return null;
-  return options === undefined ? new DialogClass(config) : new DialogClass(config, options);
+  if (typeof bloodmanCreateDialog !== "function") {
+    console.warn(`[${MODULE_ID}] fenetre impossible : systeme Bloodman 0.16.0 ou plus requis.`);
+    return null;
+  }
+  return bloodmanCreateDialog(config, options);
 }
 
 function t(key, fallback, data = null) {
@@ -614,7 +610,7 @@ function requestSheetImageShare(context, options = {}) {
 }
 
 function openSheetImageShareDialog(app, imageEl) {
-  if (typeof getDialogClass() !== "function") return { ok: false, payload: null };
+  if (typeof globalThis.game?.bloodman?.createDialog !== "function") return { ok: false, payload: null };
   if (!isSheetImageShareEnabled()) {
     const payload = buildSheetImageShareErrorPayload();
     ui.notifications?.error(payload.detail);
