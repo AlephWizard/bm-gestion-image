@@ -227,7 +227,7 @@ function resolveLocalItemImagePreviewMeta(app, imageEl) {
       item: actorItem,
       itemId,
       itemType: itemRow.dataset.itemType,
-      itemName: itemRow.querySelector(".item-name")?.textContent
+      itemName: itemRow.querySelector(".bm-item-title, .item-name")?.textContent
     });
     if (meta) return meta;
   }
@@ -609,7 +609,7 @@ function requestSheetImageShare(context, options = {}) {
   return { ok: emitted, payload: validation };
 }
 
-function openSheetImageShareDialog(app, imageEl) {
+function openSheetImageShareDialog(app, imageEl, presetContext = null) {
   if (typeof globalThis.game?.bloodman?.createDialog !== "function") return { ok: false, payload: null };
   if (!isSheetImageShareEnabled()) {
     const payload = buildSheetImageShareErrorPayload();
@@ -622,7 +622,7 @@ function openSheetImageShareDialog(app, imageEl) {
     ui.notifications?.warn(payload.detail);
     return { ok: false, payload };
   }
-  const context = buildSheetImageShareContext(app, imageEl);
+  const context = presetContext || buildSheetImageShareContext(app, imageEl);
   if (!context) {
     const payload = buildSheetImageShareErrorPayload("Aucune image valide a partager.");
     ui.notifications?.error(payload.detail);
@@ -760,9 +760,11 @@ function closeSheetImageShareContextMenu() {
 }
 
 function resolveSheetImageShareContextApp(imageEl) {
-  const appElement = imageEl?.closest?.(".app");
+  const appElement = imageEl?.closest?.(".application, .app");
   const appId = String(appElement?.dataset?.appid || appElement?.id || "").trim();
   if (!appId) return null;
+  const appV2 = foundry?.applications?.instances?.get?.(appId);
+  if (appV2) return appV2;
   const appById = ui?.windows?.[appId];
   if (appById) return appById;
   for (const app of Object.values(ui.windows || {})) {
@@ -772,19 +774,34 @@ function resolveSheetImageShareContextApp(imageEl) {
   return null;
 }
 
-function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0) {
+// One right-click menu for every image of a character, NPC or item sheet: "Voir l'image" opens it
+// for me only, "Montrer l'image" (GM and assistants, when sharing is enabled) shows it to players.
+function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0, context = null) {
   closeSheetImageShareContextMenu();
   const menu = document.createElement("div");
   menu.id = SHEET_IMAGE_SHARE_CONTEXT_MENU_ID;
   menu.className = "bjd-sheet-image-share-context-menu";
   menu.setAttribute("role", "menu");
-  const item = document.createElement("button");
-  item.type = "button";
-  item.className = "bjd-sheet-image-share-context-item";
-  item.setAttribute("role", "menuitem");
-  const actionLabel = t("BJD.SheetImageShare.ContextAction", "Montrer l'image");
-  item.innerHTML = `<i class="fas fa-image" aria-hidden="true"></i><span>${escapeHtml(actionLabel)}</span>`;
-  menu.appendChild(item);
+  const addEntry = (icon, label, onClick) => {
+    const entry = document.createElement("button");
+    entry.type = "button";
+    entry.className = "bjd-sheet-image-share-context-item";
+    entry.setAttribute("role", "menuitem");
+    entry.innerHTML = `<i class="${icon}" aria-hidden="true"></i><span>${escapeHtml(label)}</span>`;
+    entry.addEventListener("click", () => {
+      closeSheetImageShareContextMenu();
+      onClick();
+    });
+    menu.appendChild(entry);
+  };
+  const viewContext = context || buildSheetImageShareContext(app, imageEl);
+  if (viewContext) {
+    addEntry("fa-solid fa-eye", t("BJD.SheetImageShare.ContextView", "Voir l'image"), () => openLocalItemImagePreview(viewContext));
+  }
+  if (isSheetImageShareEnabled() && canCurrentUserInitiateSheetImageShare()) {
+    addEntry("fa-solid fa-share-from-square", t("BJD.SheetImageShare.ContextAction", "Montrer l'image"), () => openSheetImageShareDialog(app, imageEl, viewContext));
+  }
+  if (!menu.children.length) return;
   document.body.appendChild(menu);
 
   const margin = 8;
@@ -797,11 +814,6 @@ function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0) 
   if ((top + rect.height + margin) > viewportHeight) top = Math.max(margin, viewportHeight - rect.height - margin);
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
-
-  item.addEventListener("click", () => {
-    closeSheetImageShareContextMenu();
-    openSheetImageShareDialog(app, imageEl);
-  });
 
   const closeFromOutsidePointerDown = ev => {
     if (menu.contains(ev.target)) return;
@@ -833,38 +845,18 @@ function openSheetImageShareContextMenu(app, imageEl, clientX = 0, clientY = 0) 
 function handleGlobalSheetImageShareContextMenu(event) {
   if (event?.[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] === true) return;
   if (event?.defaultPrevented) return;
-  if (!isSheetImageShareEnabled()) {
-    closeSheetImageShareContextMenu();
-    return;
-  }
   if (!(event?.target instanceof Element)) return;
   if (event.target.closest(`#${SHEET_IMAGE_SHARE_CONTEXT_MENU_ID}`)) return;
 
+  // Only the images of a sheet window: elsewhere (sidebar, journal...) Foundry keeps its own menus.
   const imageEl = event.target.closest("img");
-  if (!(imageEl instanceof HTMLImageElement)) {
+  if (!(imageEl instanceof HTMLImageElement) || !imageEl.closest(".sheet")) {
     closeSheetImageShareContextMenu();
     return;
   }
 
   const app = resolveSheetImageShareContextApp(imageEl);
-  const localItemContext = buildLocalItemImagePreviewContext(app, imageEl);
-  if (localItemContext) {
-    try {
-      event[SHEET_IMAGE_SHARE_CONTEXT_EVENT_FLAG] = true;
-    } catch (_error) {
-      // Some event objects may be non-extensible; safe to ignore.
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    closeSheetImageShareContextMenu();
-    openLocalItemImagePreview(localItemContext);
-    return;
-  }
-  if (!canCurrentUserInitiateSheetImageShare()) {
-    closeSheetImageShareContextMenu();
-    return;
-  }
-  const context = buildSheetImageShareContext(app, imageEl);
+  const context = buildLocalItemImagePreviewContext(app, imageEl) || buildSheetImageShareContext(app, imageEl);
   if (!context || /^blob:/i.test(context.imageSrc)) {
     closeSheetImageShareContextMenu();
     return;
@@ -877,7 +869,7 @@ function handleGlobalSheetImageShareContextMenu(event) {
   }
   event.preventDefault();
   event.stopPropagation();
-  openSheetImageShareContextMenu(app, imageEl, event.clientX, event.clientY);
+  openSheetImageShareContextMenu(app, imageEl, event.clientX, event.clientY, context);
 }
 
 function registerGlobalSheetImageShareContextMenu() {

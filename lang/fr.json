@@ -71,7 +71,8 @@
       "SelectAtLeastOne": "Selectionnez au moins un joueur.",
       "NoPlayers": "Aucun joueur actif disponible pour recevoir l'image.",
       "ShowToPlayers": "Montrer l'image",
-      "Cancel": "Annuler"
+      "Cancel": "Annuler",
+      "ContextView": "Voir l'image"
     },
     "Notify": {
       "SocketUnavailable": "Socket Foundry indisponible: diffusion globale non effectuee.",
@@ -131,4 +132,3 @@
   "SMLTME.Toggle_Hotkey": "Basculer l'horloge",
   "SMLTME.Toggle_Hotkey_Hint": "Affiche ou masque la fenetre de l'horloge."
 }
-
